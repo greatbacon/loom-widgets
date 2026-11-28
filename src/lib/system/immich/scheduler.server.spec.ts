@@ -1,20 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const mockEnv = vi.hoisted(() => ({
-	PGHOST: 'localhost',
-	PGPORT: '5432',
-	PGDATABASE: 'test',
-	PGUSER: 'test',
-	PGPASSWORD: 'test'
-}));
-
-vi.mock('$env/dynamic/private', () => ({ env: mockEnv }));
-
-const sqlEnd = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
-const postgresFactory = vi.hoisted(() => vi.fn(() => ({ end: sqlEnd })));
-
-vi.mock('postgres', () => ({ default: postgresFactory }));
-
 const processUnprocessedAssets = vi.hoisted(() => vi.fn());
 const pictureFrameServiceConstructor = vi.hoisted(() => vi.fn());
 
@@ -22,12 +7,6 @@ vi.mock('./pictureFrameService.server', () => ({
 	PictureFrameService: vi.fn().mockImplementation(function PictureFrameService(...args: unknown[]) {
 		pictureFrameServiceConstructor(...args);
 		return { processUnprocessedAssets };
-	})
-}));
-
-vi.mock('./processedImagesRepo', () => ({
-	ProcessedImagesRepo: vi.fn().mockImplementation(function ProcessedImagesRepo(sql: unknown) {
-		return { sql };
 	})
 }));
 
@@ -46,13 +25,11 @@ const { runNightlyPictureFrameBatch, startNightlyPictureFrameScheduler } = await
 
 describe('runNightlyPictureFrameBatch', () => {
 	beforeEach(() => {
-		postgresFactory.mockClear();
-		sqlEnd.mockClear().mockResolvedValue(undefined);
 		processUnprocessedAssets.mockReset();
 		pictureFrameServiceConstructor.mockClear();
 	});
 
-	it('runs the batch through a PictureFrameService built from its own connection, then closes it', async () => {
+	it('runs the batch through a default PictureFrameService', async () => {
 		processUnprocessedAssets.mockResolvedValue({
 			ok: true,
 			data: { processedCount: 2, failedCount: 0 },
@@ -61,32 +38,32 @@ describe('runNightlyPictureFrameBatch', () => {
 
 		await runNightlyPictureFrameBatch();
 
-		expect(postgresFactory).toHaveBeenCalledTimes(1);
-		expect(pictureFrameServiceConstructor).toHaveBeenCalledWith(undefined, undefined, {
-			sql: expect.anything()
-		});
-		expect(processUnprocessedAssets).toHaveBeenCalled();
-		expect(sqlEnd).toHaveBeenCalledTimes(1);
+		expect(pictureFrameServiceConstructor).toHaveBeenCalledWith();
+		expect(processUnprocessedAssets).toHaveBeenCalledTimes(1);
 	});
 
-	it('logs the error and still closes the connection when the batch returns a non-ok result', async () => {
+	it('logs the error when the batch returns a non-ok result', async () => {
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 		processUnprocessedAssets.mockResolvedValue({
 			ok: false,
 			error: 'Failed to auto-process album assets',
 			code: 502
 		});
 
-		await runNightlyPictureFrameBatch();
+		await expect(runNightlyPictureFrameBatch()).resolves.toBeUndefined();
 
-		expect(sqlEnd).toHaveBeenCalledTimes(1);
+		expect(consoleError).toHaveBeenCalledWith(
+			'Nightly picture-frame batch failed:',
+			'Failed to auto-process album assets'
+		);
+		consoleError.mockRestore();
 	});
 
-	it('still closes the connection when processUnprocessedAssets rejects', async () => {
-		processUnprocessedAssets.mockRejectedValue(new Error('unexpected'));
+	it('rejects when processUnprocessedAssets rejects', async () => {
+		const error = new Error('unexpected');
+		processUnprocessedAssets.mockRejectedValue(error);
 
-		await expect(runNightlyPictureFrameBatch()).rejects.toThrow('unexpected');
-
-		expect(sqlEnd).toHaveBeenCalledTimes(1);
+		await expect(runNightlyPictureFrameBatch()).rejects.toBe(error);
 	});
 });
 

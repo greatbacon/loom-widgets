@@ -1,7 +1,6 @@
 import { env } from '$env/dynamic/private';
 import sharp, { type Metadata } from 'sharp';
-import postgres from 'postgres';
-import { defaultPostgresOptions } from '$lib/db/postgres.server';
+import { getSql } from '$lib/db/postgres.server';
 import { ImmichClient } from '$lib/system/immich/immichClient.server';
 import { Bloomin8Client } from '$lib/system/bloomin8/bloomin8Client.server';
 import type {
@@ -70,9 +69,7 @@ export class PictureFrameService {
 	constructor(
 		private readonly immichClient: ImmichClient = new ImmichClient(),
 		private readonly bloomin8Client: Bloomin8Client = new Bloomin8Client(),
-		private readonly processedImagesRepo: ProcessedImagesRepo = new ProcessedImagesRepo(
-			postgres(defaultPostgresOptions)
-		),
+		private readonly processedImagesRepo: ProcessedImagesRepo = new ProcessedImagesRepo(getSql()),
 		private readonly imageStorage: ProcessedImageStorage = new ProcessedImageStorage()
 	) {}
 

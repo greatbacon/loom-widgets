@@ -3,8 +3,7 @@ import { TodoListsRepo } from '$lib/system/todo/todoListsRepo';
 import { TodoItemsRepo } from '$lib/system/todo/todoItemsRepo';
 import { parseId, parseText } from '$lib/system/util/validation';
 import { parsePosition } from '$lib/system/todo/validation';
-import postgres from 'postgres';
-import { defaultPostgresOptions } from '$lib/db/postgres.server';
+import { getSql } from '$lib/db/postgres.server';
 
 export interface Result<T> {
 	ok: true;
@@ -25,14 +24,8 @@ export class TodoListsService {
 	todoItemsRepo: TodoItemsRepo;
 
 	constructor(todoListsRepo?: TodoListsRepo, todoItemsRepo?: TodoItemsRepo) {
-		if (todoListsRepo && todoItemsRepo) {
-			this.todoListsRepo = todoListsRepo;
-			this.todoItemsRepo = todoItemsRepo;
-		} else {
-			const sql = postgres(defaultPostgresOptions);
-			this.todoListsRepo = todoListsRepo || new TodoListsRepo(sql);
-			this.todoItemsRepo = todoItemsRepo || new TodoItemsRepo(sql);
-		}
+		this.todoListsRepo = todoListsRepo || new TodoListsRepo(getSql());
+		this.todoItemsRepo = todoItemsRepo || new TodoItemsRepo(getSql());
 	}
 
 	async listLists(): Promise<Result<TodoList[]> | Error> {
