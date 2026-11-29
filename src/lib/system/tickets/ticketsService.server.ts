@@ -2,8 +2,7 @@ import type { Ticket, TicketChanges, TicketStatus } from './ticket';
 import { TicketsRepo } from '$lib/system/tickets/ticketsRepo';
 import { parseBody, parseId, parseText } from '$lib/system/util/validation';
 import { parseOwnerSub, parseStatus } from '$lib/system/tickets/validation';
-import postgres from 'postgres';
-import { defaultPostgresOptions } from '$lib/db/postgres.server';
+import { getSql } from '$lib/db/postgres.server';
 
 export interface Result<T> {
 	ok: true;
@@ -37,7 +36,7 @@ export class TicketsService {
 	ticketsRepo: TicketsRepo;
 
 	constructor(ticketsRepo?: TicketsRepo) {
-		this.ticketsRepo = ticketsRepo ?? new TicketsRepo(postgres(defaultPostgresOptions));
+		this.ticketsRepo = ticketsRepo ?? new TicketsRepo(getSql());
 	}
 
 	async listTickets(): Promise<Result<Ticket[]> | Error> {
