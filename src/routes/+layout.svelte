@@ -2,6 +2,7 @@
 	import './layout.css';
 	import { AppBar, AppLayout, NavItem, settings } from 'svelte-ux';
 	import { page } from '$app/state';
+	import { resolve } from '$app/paths';
 	import { mdScreen } from '@layerstack/svelte-stores';
 	import IconMdiImageFrame from '~icons/mdi/image-frame';
 	import IconMdiYoutube from '~icons/mdi/youtube';
@@ -16,6 +17,10 @@
 		$showDrawer = $mdScreen;
 	});
 </script>
+
+<svelte:head>
+	<title>{page.data.title ? `${page.data.title} · Widgets` : 'Widgets'}</title>
+</svelte:head>
 
 {#if data.isAuthenticated}
 	<AppLayout>
@@ -50,7 +55,10 @@
 			/>
 		</svelte:fragment>
 
-		<AppBar title="Loom" class="bg-primary text-primary-content">
+		<AppBar head={false} class="bg-primary text-primary-content">
+			<div slot="title" class="ml-2 text-lg font-medium">
+				<a href={resolve('/')}>Loom-Widgets</a>
+			</div>
 			<div slot="actions">
 				<a href="/auth/logout">Sign out</a>
 			</div>
