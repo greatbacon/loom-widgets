@@ -2,7 +2,7 @@
 	import './layout.css';
 	import { AppBar, AppLayout, NavItem, settings } from 'svelte-ux';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { mdScreen } from '@layerstack/svelte-stores';
 	import IconMdiImageFrame from '~icons/mdi/image-frame';
 	import IconMdiYoutube from '~icons/mdi/youtube';
@@ -10,6 +10,11 @@
 	import IconMdiViewColumn from '~icons/mdi/view-column';
 
 	let { data, children } = $props();
+
+	const appName = $derived(data.brand?.name ?? 'Widgets');
+	const favicon = $derived(
+		data.brand ? `${data.brand.hubUrl}/branding/favicon.ico` : asset('/favicon.png')
+	);
 
 	const { showDrawer } = settings();
 
@@ -19,7 +24,12 @@
 </script>
 
 <svelte:head>
-	<title>{page.data.title ? `${page.data.title} · Widgets` : 'Widgets'}</title>
+	<title>{page.data.title ? `${page.data.title} · ${appName}` : appName}</title>
+	<link rel="icon" href={favicon} />
+	{#if data.brand}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- built from values validated by parseBrand -->
+		{@html data.brand.styleTag}
+	{/if}
 </svelte:head>
 
 {#if data.isAuthenticated}
@@ -57,7 +67,16 @@
 
 		<AppBar head={false} class="bg-primary text-primary-content">
 			<div slot="title" class="ml-2 text-lg font-medium">
-				<a href={resolve('/')}>Loom-Widgets</a>
+				<a href={resolve('/')} class="flex items-center gap-2">
+					{#if data.brand}
+						<img
+							src="{data.brand.hubUrl}/branding/logo.png"
+							alt={data.brand.name}
+							class="h-8 w-auto"
+						/>
+					{/if}
+					Loom-Widgets
+				</a>
 			</div>
 			<div slot="actions">
 				<a href="/auth/logout">Sign out</a>
