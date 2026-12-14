@@ -8,6 +8,7 @@
 	import IconMdiYoutube from '~icons/mdi/youtube';
 	import IconMdiCheckboxMarkedOutline from '~icons/mdi/checkbox-marked-outline';
 	import IconMdiViewColumn from '~icons/mdi/view-column';
+	import IconMdiDiamondStone from '~icons/mdi/diamond-stone';
 
 	let { data, children } = $props();
 
@@ -62,6 +63,13 @@
 				text="Kanban"
 				class="mt-2 justify-start pl-[2em] font-bold transition-shadow duration-200 hover:shadow-[0_0_10px_var(--color-primary)]"
 				icon={IconMdiViewColumn}
+			/>
+			<NavItem
+				currentUrl={page.url}
+				path="/jewelry"
+				text="Jewelry"
+				class="mt-2 justify-start pl-[2em] font-bold transition-shadow duration-200 hover:shadow-[0_0_10px_var(--color-primary)]"
+				icon={IconMdiDiamondStone}
 			/>
 		</svelte:fragment>
 
