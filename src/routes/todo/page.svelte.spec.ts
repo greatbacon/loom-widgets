@@ -50,6 +50,7 @@ describe('/todo/+page.svelte', () => {
 	it('renders list names and item content', async () => {
 		const data = {
 			isAuthenticated: true,
+			brand: null,
 			error: null,
 			lists: [
 				makeList({ items: [makeItem(), makeItem({ id: 'item-2', content: 'eggs', position: 1 })] }),
@@ -74,6 +75,7 @@ describe('/todo/+page.svelte', () => {
 	it('checks and strikes through completed items', async () => {
 		const data = {
 			isAuthenticated: true,
+			brand: null,
 			error: null,
 			lists: [
 				makeList({
@@ -93,36 +95,42 @@ describe('/todo/+page.svelte', () => {
 	});
 
 	it('shows a message when there are no lists', async () => {
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: null, lists: [] } });
 
 		await expect.element(page.getByText('No lists yet.')).toBeInTheDocument();
 	});
 
 	it('shows a message for a list with no items', async () => {
 		expand('list-1');
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [makeList()] } });
+		render(Page, {
+			data: { isAuthenticated: true, brand: null, error: null, lists: [makeList()] }
+		});
 
 		await expect.element(page.getByText('No items.')).toBeInTheDocument();
 	});
 
 	it('shows the error', async () => {
-		render(Page, { data: { isAuthenticated: true, error: 'Failed to list lists', lists: [] } });
+		render(Page, {
+			data: { isAuthenticated: true, brand: null, error: 'Failed to list lists', lists: [] }
+		});
 
 		await expect.element(page.getByText('Failed to list lists')).toBeInTheDocument();
 		await expect.element(page.getByText('No lists yet.')).not.toBeInTheDocument();
 	});
 
 	it('shows the New list form with no lists but not on error', async () => {
-		const view = render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		const view = render(Page, {
+			data: { isAuthenticated: true, brand: null, error: null, lists: [] }
+		});
 		await expect.element(page.getByLabelText('New list')).toBeInTheDocument();
 		await view.unmount();
 
-		render(Page, { data: { isAuthenticated: true, error: 'boom', lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: 'boom', lists: [] } });
 		await expect.element(page.getByLabelText('New list')).not.toBeInTheDocument();
 	});
 
 	it('refreshes the data when the Refresh button is clicked', async () => {
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: null, lists: [] } });
 		expect(invalidateAll).not.toHaveBeenCalled();
 
 		await page.getByRole('button', { name: 'Refresh' }).click();
@@ -132,7 +140,7 @@ describe('/todo/+page.svelte', () => {
 
 	it('creates a list', async () => {
 		const fetchStub = stubFetch(() => new Response('{}', { status: 201 }));
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: null, lists: [] } });
 
 		await page.getByLabelText('New list').fill('Groceries');
 		await page.getByRole('button', { name: 'Add list' }).click();
@@ -149,7 +157,9 @@ describe('/todo/+page.svelte', () => {
 	it('adds an item to a list', async () => {
 		const fetchStub = stubFetch(() => new Response('{}', { status: 201 }));
 		expand('list-1');
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [makeList()] } });
+		render(Page, {
+			data: { isAuthenticated: true, brand: null, error: null, lists: [makeList()] }
+		});
 
 		await page.getByLabelText('Add item').fill('milk');
 		await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -162,7 +172,7 @@ describe('/todo/+page.svelte', () => {
 	});
 
 	it('disables Add for empty or whitespace input', async () => {
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: null, lists: [] } });
 		const button = page.getByRole('button', { name: 'Add list' });
 
 		await expect.element(button).toBeDisabled();
@@ -174,7 +184,7 @@ describe('/todo/+page.svelte', () => {
 
 	it('shows the server error and keeps the input', async () => {
 		stubFetch(() => new Response('name must be a non-empty string', { status: 400 }));
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: null, lists: [] } });
 
 		await page.getByLabelText('New list').fill('x');
 		await page.getByRole('button', { name: 'Add list' }).click();
@@ -186,7 +196,7 @@ describe('/todo/+page.svelte', () => {
 
 	it('shows a message when fetch rejects', async () => {
 		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
-		render(Page, { data: { isAuthenticated: true, error: null, lists: [] } });
+		render(Page, { data: { isAuthenticated: true, brand: null, error: null, lists: [] } });
 
 		await page.getByLabelText('New list').fill('x');
 		await page.getByRole('button', { name: 'Add list' }).click();
@@ -199,6 +209,7 @@ describe('/todo/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				error: null,
 				lists: [makeList(), makeList({ id: 'list-2', name: 'Chores' })]
 			}
@@ -214,6 +225,7 @@ describe('/todo/+page.svelte', () => {
 		const itemUrl = '/todo/lists/list-1/items/item-1';
 		const withItem = () => ({
 			isAuthenticated: true,
+			brand: null,
 			error: null,
 			lists: [makeList({ items: [makeItem()] })]
 		});
@@ -345,6 +357,7 @@ describe('/todo/+page.svelte', () => {
 	describe('collapsing', () => {
 		const twoLists = () => ({
 			isAuthenticated: true,
+			brand: null,
 			error: null,
 			lists: [
 				makeList({ items: [makeItem()] }),
@@ -367,7 +380,9 @@ describe('/todo/+page.svelte', () => {
 		});
 
 		it('shows No items. only when expanded', async () => {
-			render(Page, { data: { isAuthenticated: true, error: null, lists: [makeList()] } });
+			render(Page, {
+				data: { isAuthenticated: true, brand: null, error: null, lists: [makeList()] }
+			});
 			await expect.element(page.getByText('No items.')).not.toBeInTheDocument();
 
 			await nameButton('Groceries').click();
@@ -417,6 +432,7 @@ describe('/todo/+page.svelte', () => {
 			render(Page, {
 				data: {
 					isAuthenticated: true,
+					brand: null,
 					error: null,
 					lists: [makeList({ items: [makeItem({ completed: true })] })]
 				}
@@ -446,7 +462,12 @@ describe('/todo/+page.svelte', () => {
 
 	describe('list actions', () => {
 		const listUrl = '/todo/lists/list-1';
-		const withList = () => ({ isAuthenticated: true, error: null, lists: [makeList()] });
+		const withList = () => ({
+			isAuthenticated: true,
+			brand: null,
+			error: null,
+			lists: [makeList()]
+		});
 
 		it('renames a list', async () => {
 			const fetchStub = stubFetch(() => new Response(null, { status: 200 }));

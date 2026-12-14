@@ -46,6 +46,16 @@ to get your DB schema up to date.
 3. Sign in with the seed account: username `founder`, password `founder` (has the `founder` realm role, used for initial admin testing).
 4. To customize the realm name, client, redirect URIs, or seed user (e.g. for a different `getloom` project), set the corresponding environment variables on the `keycloak` service in `compose.yaml` — see the [getloom/keycloak-dev-container](https://github.com/getloom/keycloak-dev-container) README for the full list.
 
+## Branding
+
+Set `HUB_URL` to the base URL of a [loom-hub](https://github.com/getloom/loom-hub) instance to take the hub's colors, font, page background, tab title and signin texts from the hub's `/branding/brand.json`, and its logo and favicon from `/branding/logo.png` and `/branding/favicon.ico`. Leave it unset for the default look. The app also keeps the default look until it has read a valid brand.
+
+- `HUB_URL` must be reachable from both this server and users' browsers, and should use `https` in production.
+- The hub must be version 0.6.4 or later.
+- Changes to the brand show on the next full page load, after up to 30 seconds.
+
+To stand in for a hub locally, serve a folder containing `branding/brand.json`, `branding/logo.png` and `branding/favicon.ico` on a port other than 5173.
+
 ## Building
 
 To create a production version of your app:

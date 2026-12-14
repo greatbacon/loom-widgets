@@ -50,6 +50,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -93,6 +94,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -142,6 +144,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -185,6 +188,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: null,
 				albumError: null
 			}
@@ -205,6 +209,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: null,
 				albumError: null
 			}
@@ -221,6 +226,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -262,6 +268,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -301,6 +308,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -340,6 +348,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -374,6 +383,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -422,6 +432,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -466,6 +477,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -502,6 +514,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -533,6 +546,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -569,6 +583,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: {
 					albumId: 'album-1',
 					albumName: 'Trip',
@@ -613,6 +628,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: null,
 				albumError: null
 			}
@@ -648,6 +664,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: null,
 				albumError: null
 			}
@@ -676,6 +693,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: null,
 				albumError: null
 			}
@@ -695,6 +713,7 @@ describe('/picture-frame/+page.svelte', () => {
 		render(Page, {
 			data: {
 				isAuthenticated: true,
+				brand: null,
 				album: null,
 				albumError: 'Failed to fetch album from Immich'
 			}
