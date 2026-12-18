@@ -9,6 +9,7 @@
 	import IconMdiCheckboxMarkedOutline from '~icons/mdi/checkbox-marked-outline';
 	import IconMdiViewColumn from '~icons/mdi/view-column';
 	import IconMdiDiamondStone from '~icons/mdi/diamond-stone';
+	import IconMdiCurrencyUsd from '~icons/mdi/currency-usd';
 
 	let { data, children } = $props();
 
@@ -70,6 +71,13 @@
 				text="Jewelry"
 				class="mt-2 justify-start pl-[2em] font-bold transition-shadow duration-200 hover:shadow-[0_0_10px_var(--color-primary)]"
 				icon={IconMdiDiamondStone}
+			/>
+			<NavItem
+				currentUrl={page.url}
+				path="/numismatics"
+				text="Numismatics"
+				class="mt-2 justify-start pl-[2em] font-bold transition-shadow duration-200 hover:shadow-[0_0_10px_var(--color-primary)]"
+				icon={IconMdiCurrencyUsd}
 			/>
 		</svelte:fragment>
 
