@@ -1,6 +1,10 @@
 <script lang="ts">
-	import { Button, Dialog } from 'svelte-ux';
-	import { NUMISMATIC_REGIONS, type NumismaticItem } from '$lib/system/numismatics/numismatic';
+	import { Button, Dialog, Tabs } from 'svelte-ux';
+	import {
+		NUMISMATIC_REGIONS,
+		type NumismaticItem,
+		type NumismaticRegion
+	} from '$lib/system/numismatics/numismatic';
 	import NumismaticsCard from './NumismaticsCard.svelte';
 	import NumismaticsForm from './NumismaticsForm.svelte';
 	import { REGION_LABELS } from './numismaticsLabels';
@@ -10,12 +14,19 @@
 
 	let creating = $state(false);
 
-	const sections = $derived(
+	const tabs = $derived(
 		NUMISMATIC_REGIONS.map((region) => ({
-			region,
-			items: data.items.filter((item) => item.region === region)
-		})).filter((section) => section.items.length > 0)
+			value: region,
+			label: `${REGION_LABELS[region]} (${data.items.filter((item) => item.region === region).length})`
+		}))
 	);
+
+	// starts on the first region that has items
+	let selected = $state<NumismaticRegion>(
+		NUMISMATIC_REGIONS.find((region) => data.items.some((item) => item.region === region)) ??
+			NUMISMATIC_REGIONS[0]
+	);
+	const visible = $derived(data.items.filter((item) => item.region === selected));
 </script>
 
 <div class="flex flex-col items-center gap-4 p-6">
@@ -33,14 +44,19 @@
 		<p class="opacity-60">No items yet</p>
 	{/if}
 
-	{#each sections as section (section.region)}
-		<section class="flex w-full max-w-7xl flex-col gap-4">
-			<h2 class="text-xl font-bold">{REGION_LABELS[section.region]}</h2>
-			{#each section.items as item (item.id)}
-				<NumismaticsCard {item} canEdit={data.canEdit} />
-			{/each}
-		</section>
-	{/each}
+	<div class="w-full max-w-7xl">
+		<Tabs options={tabs} bind:value={selected} classes={{ content: 'pt-4' }}>
+			<svelte:fragment slot="content">
+				<section class="flex w-full flex-col gap-4" aria-label={REGION_LABELS[selected]}>
+					{#each visible as item (item.id)}
+						<NumismaticsCard {item} canEdit={data.canEdit} />
+					{:else}
+						<p class="opacity-60">No items in this region</p>
+					{/each}
+				</section>
+			</svelte:fragment>
+		</Tabs>
+	</div>
 </div>
 
 <!-- persistent: a stray click on the backdrop must not discard a half-filled form -->

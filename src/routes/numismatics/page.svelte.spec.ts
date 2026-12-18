@@ -91,33 +91,48 @@ describe('/numismatics/+page.svelte', () => {
 		await expect.element(page.getByText('Bill')).toBeInTheDocument();
 	});
 
-	it('groups items under region headings in a fixed order, skipping empty regions', async () => {
+	it('shows a tab per region with its item count', async () => {
 		render(Page, {
 			data: makeData([
 				makeItem({ id: 'p', title: 'Pacific one', region: 'pacific' }),
-				makeItem({ id: 'e', title: 'Euro one', region: 'europeAfrica' }),
-				makeItem({ id: 'a', title: 'America one' })
+				makeItem({ id: 'a', title: 'America one' }),
+				makeItem({ id: 'a2', title: 'America two' })
 			])
 		});
 
-		const headings = page.getByRole('heading', { level: 2 });
-		await expect.element(page.getByRole('heading', { name: 'Americas' })).toBeInTheDocument();
-		const names = Array.from(headings.elements()).map((el) => el.textContent?.trim());
-		expect(names).toEqual([
-			'Americas',
-			'America one',
-			'Europe & Africa',
-			'Euro one',
-			'Pacific',
-			'Pacific one'
-		]);
+		await expect.element(page.getByRole('button', { name: 'Americas (2)' })).toBeInTheDocument();
+		await expect
+			.element(page.getByRole('button', { name: 'Europe & Africa (0)' }))
+			.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Pacific (1)' })).toBeInTheDocument();
 	});
 
-	it('omits region headings without items', async () => {
+	it('shows only the selected region, starting on the first one with items', async () => {
+		render(Page, {
+			data: makeData([
+				makeItem({ id: 'p', title: 'Pacific one', region: 'pacific' }),
+				makeItem({ id: 'e', title: 'Euro one', region: 'europeAfrica' })
+			])
+		});
+
+		await expect.element(page.getByRole('article', { name: 'Euro one' })).toBeInTheDocument();
+		await expect
+			.element(page.getByRole('article', { name: 'Pacific one' }))
+			.not.toBeInTheDocument();
+
+		await page.getByRole('button', { name: 'Pacific (1)' }).click();
+
+		await expect.element(page.getByRole('article', { name: 'Pacific one' })).toBeInTheDocument();
+		await expect.element(page.getByRole('article', { name: 'Euro one' })).not.toBeInTheDocument();
+	});
+
+	it('says when the selected region is empty', async () => {
 		render(Page, { data: makeData([makeItem()]) });
 
-		await expect.element(page.getByRole('heading', { name: 'Americas' })).toBeInTheDocument();
-		await expect.element(page.getByRole('heading', { name: 'Pacific' })).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Pacific (0)' }).click();
+
+		await expect.element(page.getByText('No items in this region')).toBeInTheDocument();
+		await expect.element(page.getByRole('article')).not.toBeInTheDocument();
 	});
 
 	it('shows both images side by side, linked to the full file', async () => {
@@ -175,7 +190,9 @@ describe('/numismatics/+page.svelte', () => {
 		render(Page, { data: makeData([makeItem()]) });
 
 		await expect.element(page.getByRole('heading', { name: 'Dime' })).toBeInTheDocument();
-		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('button', { name: /Add|Edit|Delete/ }))
+			.not.toBeInTheDocument();
 	});
 
 	it('shows Add item only when the user can edit', async () => {
