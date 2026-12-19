@@ -2,7 +2,11 @@
 	import { onMount } from 'svelte';
 	import { Button } from 'svelte-ux';
 	import { invalidateAll } from '$app/navigation';
-	import type { CropRect, PictureFramePushResult } from '$lib/system/immich/pictureFrame';
+	import {
+		DEFAULT_DEVICE_DIMENSIONS,
+		type CropRect,
+		type PictureFramePushResult
+	} from '$lib/system/immich/pictureFrame';
 	import type {
 		Bloomin8DeviceInfo,
 		Bloomin8PullSettings,
@@ -40,6 +44,8 @@
 	let hasProcessedAssets = $derived(data.album?.assets.some((a) => a.processed) ?? false);
 	let hasUnprocessedAssets = $derived(data.album?.assets.some((a) => !a.processed) ?? false);
 	let autoProcessing = $state(false);
+	// Live device info when the frame is reachable, else the hardcoded defaults.
+	let cropDevice = $derived(device ?? DEFAULT_DEVICE_DIMENSIONS);
 
 	async function fetchDeviceInfo() {
 		try {
@@ -205,7 +211,7 @@
 			variant="outline"
 			color="secondary"
 			loading={processing}
-			disabled={loading || processing || !selectedAssetId || !device}
+			disabled={loading || processing || !selectedAssetId}
 			on:click={() => (showCropEditor = true)}
 		>
 			Process
@@ -238,7 +244,7 @@
 	{/if}
 
 	{#if data.album}
-		<div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+		<div class="grid w-full grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
 			{#each data.album.assets as asset (asset.id)}
 				<button
 					type="button"
@@ -275,11 +281,11 @@
 		<p class="text-error">{data.albumError}</p>
 	{/if}
 
-	{#if selectedAssetId && device}
+	{#if selectedAssetId}
 		<CropEditor
 			bind:open={showCropEditor}
 			assetId={selectedAssetId}
-			aspectRatio={device.width / device.height}
+			aspectRatio={cropDevice.width / cropDevice.height}
 			onconfirm={handleCropConfirm}
 			oncancel={() => (showCropEditor = false)}
 		/>
