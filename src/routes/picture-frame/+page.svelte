@@ -2,7 +2,11 @@
 	import { onMount } from 'svelte';
 	import { Button } from 'svelte-ux';
 	import { invalidateAll } from '$app/navigation';
-	import type { CropRect, PictureFramePushResult } from '$lib/system/immich/pictureFrame';
+	import {
+		DEFAULT_DEVICE_DIMENSIONS,
+		type CropRect,
+		type PictureFramePushResult
+	} from '$lib/system/immich/pictureFrame';
 	import type {
 		Bloomin8DeviceInfo,
 		Bloomin8PullSettings,
@@ -40,6 +44,8 @@
 	let hasProcessedAssets = $derived(data.album?.assets.some((a) => a.processed) ?? false);
 	let hasUnprocessedAssets = $derived(data.album?.assets.some((a) => !a.processed) ?? false);
 	let autoProcessing = $state(false);
+	// Live device info when the frame is reachable, else the hardcoded defaults.
+	let cropDevice = $derived(device ?? DEFAULT_DEVICE_DIMENSIONS);
 
 	async function fetchDeviceInfo() {
 		try {
@@ -179,10 +185,25 @@
 			</p>
 		</div>
 	{:else if deviceError}
-		<p class="text-error">{deviceError}</p>
+		<span
+			class="inline-flex items-center gap-2 rounded-full border border-surface-content/20 px-3 py-1 text-sm"
+			title={deviceError}
+		>
+			<span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+			Frame Unreachable
+		</span>
 	{/if}
 
 	<div class="flex gap-2">
+		<Button
+			variant="fill"
+			color="primary"
+			loading={scheduleLoading}
+			disabled={!device}
+			on:click={openScheduleModal}
+		>
+			Schedule pull…
+		</Button>
 		<Button
 			variant="fill"
 			color="primary"
@@ -193,7 +214,7 @@
 			Push selected photo
 		</Button>
 		<Button
-			variant="outline"
+			variant="fill"
 			color="primary"
 			{loading}
 			disabled={loading || !hasProcessedAssets}
@@ -205,7 +226,7 @@
 			variant="outline"
 			color="secondary"
 			loading={processing}
-			disabled={loading || processing || !selectedAssetId || !device}
+			disabled={loading || processing || !selectedAssetId}
 			on:click={() => (showCropEditor = true)}
 		>
 			Process
@@ -219,14 +240,6 @@
 		>
 			Process new photos
 		</Button>
-		<Button
-			variant="outline"
-			color="secondary"
-			loading={scheduleLoading}
-			on:click={openScheduleModal}
-		>
-			Schedule pull…
-		</Button>
 	</div>
 
 	{#if result}
@@ -238,7 +251,7 @@
 	{/if}
 
 	{#if data.album}
-		<div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+		<div class="grid w-full grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
 			{#each data.album.assets as asset (asset.id)}
 				<button
 					type="button"
@@ -275,11 +288,11 @@
 		<p class="text-error">{data.albumError}</p>
 	{/if}
 
-	{#if selectedAssetId && device}
+	{#if selectedAssetId}
 		<CropEditor
 			bind:open={showCropEditor}
 			assetId={selectedAssetId}
-			aspectRatio={device.width / device.height}
+			aspectRatio={cropDevice.width / cropDevice.height}
 			onconfirm={handleCropConfirm}
 			oncancel={() => (showCropEditor = false)}
 		/>

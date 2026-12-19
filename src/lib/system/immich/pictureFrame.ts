@@ -59,3 +59,6 @@ export interface PictureFrameBatchResult {
 	processedCount: number;
 	failedCount: number;
 }
+
+// Bloomin8 frame resolution, used when the frame can't be reached.
+export const DEFAULT_DEVICE_DIMENSIONS = { width: 1200, height: 1600 } as const;

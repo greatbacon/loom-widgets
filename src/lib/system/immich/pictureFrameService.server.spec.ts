@@ -311,15 +311,15 @@ describe('PictureFrameService', () => {
 			expect(result).toEqual({ ok: true, data: { processedCount: 1, failedCount: 1 }, code: 200 });
 		});
 
-		it('returns zero counts without attempting any processing when device info fetch fails', async () => {
+		it('processes with default 1200x1600 dimensions when device info fetch fails', async () => {
 			immichClient.getAlbum.resolves(makeAlbum());
 			processedImagesRepo.listAssetIds.resolves([]);
 			bloomin8Client.getDeviceInfo.rejects(new Error('unreachable'));
 
 			const result = await service.processUnprocessedAssets('album-1');
 
-			expect(immichClient.getAssetOriginal.called).toBe(false);
-			expect(result).toEqual({ ok: true, data: { processedCount: 0, failedCount: 0 }, code: 200 });
+			expect(result).toEqual({ ok: true, data: { processedCount: 1, failedCount: 0 }, code: 200 });
+			expect(sharpInstance.resize).toHaveBeenCalledWith(1200, 1600);
 		});
 
 		it('returns a 502 error when getAlbum rejects', async () => {
@@ -552,13 +552,15 @@ describe('PictureFrameService', () => {
 			expect(result).toEqual({ ok: false, error: 'Failed to process image', code: 502 });
 		});
 
-		it('returns a 502 error when getDeviceInfo rejects', async () => {
+		it('falls back to default 1200x1600 dimensions when getDeviceInfo rejects', async () => {
 			immichClient.getAlbum.resolves(makeAlbum());
 			bloomin8Client.getDeviceInfo.rejects(new Error('unreachable'));
 
 			const result = await service.processAsset('asset-1', crop);
 
-			expect(result).toEqual({ ok: false, error: 'Failed to process image', code: 502 });
+			expect(result.ok).toBe(true);
+			if (result.ok) expect(result.data.device).toEqual({ width: 1200, height: 1600 });
+			expect(sharpInstance.resize).toHaveBeenCalledWith(1200, 1600);
 		});
 
 		it('returns a 502 error when imageStorage.write rejects', async () => {

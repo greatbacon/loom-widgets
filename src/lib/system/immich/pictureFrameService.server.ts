@@ -10,14 +10,15 @@ import type {
 } from '$lib/system/bloomin8/bloomin8Client.server';
 import { ProcessedImagesRepo } from '$lib/system/immich/processedImagesRepo';
 import { ProcessedImageStorage } from '$lib/system/immich/processedImageStorage.server';
-import type {
-	CropRect,
-	PictureFrameAlbum,
-	PictureFrameAsset,
-	PictureFramePushResult,
-	PictureFrameProcessResult,
-	PictureFrameBatchResult,
-	ProcessedImageRow
+import {
+	DEFAULT_DEVICE_DIMENSIONS,
+	type CropRect,
+	type PictureFrameAlbum,
+	type PictureFrameAsset,
+	type PictureFramePushResult,
+	type PictureFrameProcessResult,
+	type PictureFrameBatchResult,
+	type ProcessedImageRow
 } from '$lib/system/immich/pictureFrame';
 
 export interface Result<T> {
@@ -119,12 +120,12 @@ export class PictureFrameService {
 				return { ok: true, data: { processedCount: 0, failedCount: 0 }, code: 200 };
 			}
 
-			let device: Bloomin8DeviceInfo;
+			let device: { width: number; height: number };
 			try {
 				device = await this.bloomin8Client.getDeviceInfo();
 			} catch (error) {
-				log.error('Best-effort auto-processing skipped: failed to fetch device info:', error);
-				return { ok: true, data: { processedCount: 0, failedCount: 0 }, code: 200 };
+				log.warn('Frame unreachable; auto-processing with default device dimensions:', error);
+				device = DEFAULT_DEVICE_DIMENSIONS;
 			}
 
 			let processedCount = 0;
@@ -268,7 +269,13 @@ export class PictureFrameService {
 				return { ok: false, error: 'Crop rectangle is outside the image bounds', code: 400 };
 			}
 
-			const device = await this.bloomin8Client.getDeviceInfo();
+			let device: { width: number; height: number };
+			try {
+				device = await this.bloomin8Client.getDeviceInfo();
+			} catch (error) {
+				log.warn('Frame unreachable; falling back to default device dimensions:', error);
+				device = DEFAULT_DEVICE_DIMENSIONS;
+			}
 			const data = await this.cropResizeAndPersist(asset, crop, device, originalBuffer);
 
 			return { ok: true, data, code: 200 };
