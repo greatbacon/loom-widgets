@@ -200,7 +200,7 @@ describe('/picture-frame/+page.svelte', () => {
 			.toBeInTheDocument();
 	});
 
-	it('shows an inline error when the device fetch fails', async () => {
+	it('shows a Frame Unreachable chip when the device fetch fails', async () => {
 		stubFetch({
 			'/picture-frame/device': () =>
 				new Response('Failed to fetch device info from Bloomin8 frame', { status: 502 })
@@ -215,9 +215,10 @@ describe('/picture-frame/+page.svelte', () => {
 			}
 		});
 
+		await expect.element(page.getByText('Frame Unreachable')).toBeInTheDocument();
 		await expect
 			.element(page.getByText('Failed to fetch device info from Bloomin8 frame'))
-			.toBeInTheDocument();
+			.not.toBeInTheDocument();
 	});
 
 	it('renders a thumbnail for each asset when data.album is populated', async () => {

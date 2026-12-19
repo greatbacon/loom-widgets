@@ -185,7 +185,13 @@
 			</p>
 		</div>
 	{:else if deviceError}
-		<p class="text-error">{deviceError}</p>
+		<span
+			class="inline-flex items-center gap-2 rounded-full border border-surface-content/20 px-3 py-1 text-sm"
+			title={deviceError}
+		>
+			<span class="h-2.5 w-2.5 rounded-full bg-red-500"></span>
+			Frame Unreachable
+		</span>
 	{/if}
 
 	<div class="flex gap-2">
