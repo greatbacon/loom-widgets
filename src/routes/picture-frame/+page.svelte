@@ -192,6 +192,15 @@
 		<Button
 			variant="fill"
 			color="primary"
+			loading={scheduleLoading}
+			disabled={!device}
+			on:click={openScheduleModal}
+		>
+			Schedule pull…
+		</Button>
+		<Button
+			variant="fill"
+			color="primary"
 			{loading}
 			disabled={loading || !selectedAssetId || !selectedAsset?.processed}
 			on:click={() => pushPhoto(selectedAssetId ?? undefined)}
@@ -199,7 +208,7 @@
 			Push selected photo
 		</Button>
 		<Button
-			variant="outline"
+			variant="fill"
 			color="primary"
 			{loading}
 			disabled={loading || !hasProcessedAssets}
@@ -224,14 +233,6 @@
 			on:click={processNewPhotos}
 		>
 			Process new photos
-		</Button>
-		<Button
-			variant="outline"
-			color="secondary"
-			loading={scheduleLoading}
-			on:click={openScheduleModal}
-		>
-			Schedule pull…
 		</Button>
 	</div>
 
