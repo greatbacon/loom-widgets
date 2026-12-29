@@ -194,7 +194,7 @@
 		</span>
 	{/if}
 
-	<div class="flex gap-2">
+	<div class="flex w-full flex-wrap justify-center gap-2">
 		<Button
 			variant="fill"
 			color="primary"
