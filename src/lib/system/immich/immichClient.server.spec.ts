@@ -16,54 +16,162 @@ describe('ImmichClient', () => {
 		vi.unstubAllGlobals();
 	});
 
-	it('builds the request with the correct URL and x-api-key header', async () => {
-		const fetchStub = vi.fn().mockResolvedValue(
-			new Response(JSON.stringify({ id: 'album-1', albumName: 'Trip', assets: [] }), {
-				status: 200
-			})
-		);
-		vi.stubGlobal('fetch', fetchStub);
+	describe('getAlbum', () => {
+		const albumResponse = () =>
+			new Response(JSON.stringify({ id: 'album-1', albumName: 'Trip' }), { status: 200 });
 
-		const client = new ImmichClient();
-		await client.getAlbum('album-1');
+		const searchResponse = (items: unknown[], nextCursor: string | null = null) =>
+			new Response(JSON.stringify({ assets: { items, nextCursor } }), { status: 200 });
 
-		expect(fetchStub).toHaveBeenCalledWith('http://immich.test/api/albums/album-1', {
-			headers: { 'x-api-key': 'test-key', Accept: 'application/json' }
+		const asset = (id: string) => ({
+			id,
+			originalFileName: `${id}.jpg`,
+			fileCreatedAt: '2026-01-01T00:00:00.000Z',
+			type: 'IMAGE'
 		});
-	});
 
-	it('returns the parsed JSON body on a 200 response', async () => {
-		const album = { id: 'album-1', albumName: 'Trip', assets: [] };
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue(new Response(JSON.stringify(album), { status: 200 }))
-		);
+		const searchRequest = (cursor?: string) => ({
+			method: 'POST',
+			headers: {
+				'x-api-key': 'test-key',
+				Accept: 'application/json',
+				'Content-Type': 'application/json'
+			},
+			body: JSON.stringify({
+				filter: {
+					albumIds: { any: ['album-1'] },
+					trashedAt: { eq: null },
+					visibility: { in: ['timeline', 'archive'] }
+				},
+				size: 1000,
+				cursor
+			})
+		});
 
-		const client = new ImmichClient();
-		const result = await client.getAlbum('album-1');
+		it('requests the album, then searches for its assets', async () => {
+			const fetchStub = vi
+				.fn()
+				.mockResolvedValueOnce(albumResponse())
+				.mockResolvedValueOnce(searchResponse([]));
+			vi.stubGlobal('fetch', fetchStub);
 
-		expect(result).toEqual(album);
-	});
+			const client = new ImmichClient();
+			await client.getAlbum('album-1');
 
-	it('throws a descriptive error when the response is non-ok', async () => {
-		vi.stubGlobal(
-			'fetch',
-			vi.fn().mockResolvedValue(new Response(null, { status: 404, statusText: 'Not Found' }))
-		);
+			expect(fetchStub).toHaveBeenCalledTimes(2);
+			expect(fetchStub).toHaveBeenNthCalledWith(1, 'http://immich.test/api/albums/album-1', {
+				headers: { 'x-api-key': 'test-key', Accept: 'application/json' }
+			});
+			expect(fetchStub).toHaveBeenNthCalledWith(
+				2,
+				'http://immich.test/api/search/metadata',
+				searchRequest()
+			);
+		});
 
-		const client = new ImmichClient();
+		it('returns the album with the assets found by search', async () => {
+			vi.stubGlobal(
+				'fetch',
+				vi
+					.fn()
+					.mockResolvedValueOnce(albumResponse())
+					.mockResolvedValueOnce(searchResponse([asset('a')]))
+			);
 
-		await expect(client.getAlbum('missing-album')).rejects.toThrow(
-			'Immich request failed: 404 Not Found'
-		);
-	});
+			const client = new ImmichClient();
+			const result = await client.getAlbum('album-1');
 
-	it('propagates a network failure when fetch rejects', async () => {
-		vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+			expect(result).toEqual({ id: 'album-1', albumName: 'Trip', assets: [asset('a')] });
+		});
 
-		const client = new ImmichClient();
+		it('follows nextCursor and concatenates the pages in order', async () => {
+			const fetchStub = vi
+				.fn()
+				.mockResolvedValueOnce(albumResponse())
+				.mockResolvedValueOnce(searchResponse([asset('b')], 'page-2'))
+				.mockResolvedValueOnce(searchResponse([asset('a')]));
+			vi.stubGlobal('fetch', fetchStub);
 
-		await expect(client.getAlbum('album-1')).rejects.toThrow('network down');
+			const client = new ImmichClient();
+			const result = await client.getAlbum('album-1');
+
+			expect(fetchStub).toHaveBeenCalledTimes(3);
+			expect(fetchStub).toHaveBeenNthCalledWith(
+				3,
+				'http://immich.test/api/search/metadata',
+				searchRequest('page-2')
+			);
+			expect(result.assets).toEqual([asset('b'), asset('a')]);
+		});
+
+		it('returns no assets for an empty album', async () => {
+			vi.stubGlobal(
+				'fetch',
+				vi.fn().mockResolvedValueOnce(albumResponse()).mockResolvedValueOnce(searchResponse([]))
+			);
+
+			const client = new ImmichClient();
+			const result = await client.getAlbum('album-1');
+
+			expect(result.assets).toEqual([]);
+		});
+
+		it('throws without searching when the album response is non-ok', async () => {
+			const fetchStub = vi
+				.fn()
+				.mockResolvedValueOnce(new Response(null, { status: 404, statusText: 'Not Found' }));
+			vi.stubGlobal('fetch', fetchStub);
+
+			const client = new ImmichClient();
+
+			await expect(client.getAlbum('missing-album')).rejects.toThrow(
+				'Immich request failed: 404 Not Found'
+			);
+			expect(fetchStub).toHaveBeenCalledTimes(1);
+		});
+
+		it('throws when the search response is non-ok', async () => {
+			vi.stubGlobal(
+				'fetch',
+				vi
+					.fn()
+					.mockResolvedValueOnce(albumResponse())
+					.mockResolvedValueOnce(new Response(null, { status: 403, statusText: 'Forbidden' }))
+			);
+
+			const client = new ImmichClient();
+
+			await expect(client.getAlbum('album-1')).rejects.toThrow(
+				'Immich request failed: 403 Forbidden'
+			);
+		});
+
+		it('throws rather than returning a partial album when a later page fails', async () => {
+			vi.stubGlobal(
+				'fetch',
+				vi
+					.fn()
+					.mockResolvedValueOnce(albumResponse())
+					.mockResolvedValueOnce(searchResponse([asset('a')], 'page-2'))
+					.mockResolvedValueOnce(
+						new Response(null, { status: 500, statusText: 'Internal Server Error' })
+					)
+			);
+
+			const client = new ImmichClient();
+
+			await expect(client.getAlbum('album-1')).rejects.toThrow(
+				'Immich request failed: 500 Internal Server Error'
+			);
+		});
+
+		it('propagates a network failure when fetch rejects', async () => {
+			vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
+
+			const client = new ImmichClient();
+
+			await expect(client.getAlbum('album-1')).rejects.toThrow('network down');
+		});
 	});
 
 	describe('getAssetOriginal', () => {
