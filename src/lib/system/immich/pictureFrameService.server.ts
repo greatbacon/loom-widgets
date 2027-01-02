@@ -35,6 +35,20 @@ export interface Error {
 
 const log = console;
 
+// Formats browsers render inline in an <img> tag. Anything else - camera RAW
+// formats (.arw/.cr2/.nef) and formats sharp/libvips can decode but browsers
+// can't display inline (e.g. TIFF) - needs the Immich-preview fallback below.
+const BROWSER_RENDERABLE_CONTENT_TYPES = new Set([
+	'image/jpeg',
+	'image/png',
+	'image/gif',
+	'image/webp',
+	'image/avif',
+	'image/svg+xml',
+	'image/bmp',
+	'image/x-ms-bmp'
+]);
+
 export function computeDefaultCrop(
 	naturalWidth: number,
 	naturalHeight: number,
@@ -159,12 +173,37 @@ export class PictureFrameService {
 		}
 	}
 
+	private async fetchDisplayableOriginal(
+		assetId: string
+	): Promise<{ buffer: Buffer; contentType: string; metadata: Metadata }> {
+		const original = await this.immichClient.getAssetOriginal(assetId);
+		let buffer = Buffer.from(original.data);
+		let contentType = original.contentType;
+		let metadata: Metadata | undefined;
+		if (BROWSER_RENDERABLE_CONTENT_TYPES.has(contentType)) {
+			try {
+				metadata = await sharp(buffer).metadata();
+			} catch {
+				metadata = undefined;
+			}
+		}
+		if (!metadata) {
+			// Immich already decodes formats like this into a JPEG preview for its own
+			// gallery, so fall back to that instead of failing the whole asset.
+			const preview = await this.immichClient.getAssetPreview(assetId);
+			buffer = Buffer.from(preview.data);
+			contentType = preview.contentType;
+			metadata = await sharp(buffer).metadata();
+		}
+		return { buffer, contentType, metadata };
+	}
+
 	async getAssetOriginal(
 		assetId: string
 	): Promise<Result<{ data: ArrayBuffer; contentType: string }> | Error> {
 		try {
-			const original = await this.immichClient.getAssetOriginal(assetId);
-			return { ok: true, data: original, code: 200 };
+			const { buffer, contentType } = await this.fetchDisplayableOriginal(assetId);
+			return { ok: true, data: { data: buffer.buffer as ArrayBuffer, contentType }, code: 200 };
 		} catch (error) {
 			log.error('Error fetching Immich original:', error);
 			return { ok: false, error: 'Failed to fetch original from Immich', code: 502 };
@@ -174,27 +213,14 @@ export class PictureFrameService {
 	private async fetchOriginalWithNaturalDimensions(
 		assetId: string
 	): Promise<{ originalBuffer: Buffer; naturalWidth: number; naturalHeight: number }> {
-		const original = await this.immichClient.getAssetOriginal(assetId);
-		let originalBuffer = Buffer.from(original.data);
-		let metadata: Metadata;
-		try {
-			metadata = await sharp(originalBuffer).metadata();
-		} catch {
-			// sharp/libvips can't decode this original directly - camera RAW formats
-			// (e.g. .arw, .cr2, .nef) aren't supported input formats. Immich already
-			// decodes RAW originals into a JPEG preview for its own gallery, so fall
-			// back to that instead of failing the whole asset.
-			const preview = await this.immichClient.getAssetPreview(assetId);
-			originalBuffer = Buffer.from(preview.data);
-			metadata = await sharp(originalBuffer).metadata();
-		}
+		const { buffer, metadata } = await this.fetchDisplayableOriginal(assetId);
 		// EXIF orientations 5-8 mean the stored raster is rotated 90/270 degrees
 		// relative to how it's displayed (and how the browser reports naturalWidth/
 		// naturalHeight, which is what crop rects are expressed in).
 		const isSideways = (metadata.orientation ?? 1) >= 5;
 		const naturalWidth = (isSideways ? metadata.height : metadata.width) ?? 0;
 		const naturalHeight = (isSideways ? metadata.width : metadata.height) ?? 0;
-		return { originalBuffer, naturalWidth, naturalHeight };
+		return { originalBuffer: buffer, naturalWidth, naturalHeight };
 	}
 
 	private async cropResizeAndPersist(

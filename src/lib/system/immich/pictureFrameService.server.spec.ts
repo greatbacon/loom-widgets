@@ -946,6 +946,75 @@ describe('PictureFrameService', () => {
 				code: 502
 			});
 		});
+
+		it("falls back to the Immich preview when the original's content-type isn't browser-renderable (e.g. a RAW format)", async () => {
+			immichClient.getAssetOriginal.resolves({
+				data: new Uint8Array([1, 2, 3]).buffer,
+				contentType: 'image/x-sony-arw'
+			});
+			const preview = { data: new Uint8Array([4, 5, 6]).buffer, contentType: 'image/jpeg' };
+			immichClient.getAssetPreview.resolves(preview);
+			sharpInstance.metadata.mockResolvedValue({ width: 3000, height: 3000 });
+
+			const result = await service.getAssetOriginal('asset-1');
+
+			expect(immichClient.getAssetPreview.calledWithExactly('asset-1')).toBe(true);
+			expect(result).toEqual({ ok: true, data: preview, code: 200 });
+		});
+
+		it("falls back to the Immich preview for a format sharp can decode but browsers can't render inline (e.g. TIFF)", async () => {
+			immichClient.getAssetOriginal.resolves({
+				data: new Uint8Array([1, 2, 3]).buffer,
+				contentType: 'image/tiff'
+			});
+			const preview = { data: new Uint8Array([4, 5, 6]).buffer, contentType: 'image/jpeg' };
+			immichClient.getAssetPreview.resolves(preview);
+			// Even though sharp can decode TIFF (it's not in the browser-renderable
+			// allowlist), this must be called at most for the preview, never the original.
+			sharpInstance.metadata.mockResolvedValue({ width: 3000, height: 3000 });
+
+			const result = await service.getAssetOriginal('asset-1');
+
+			expect(immichClient.getAssetPreview.calledWithExactly('asset-1')).toBe(true);
+			expect(result).toEqual({ ok: true, data: preview, code: 200 });
+		});
+
+		it('falls back to the Immich preview when sharp fails to decode an original with a browser-safe content-type', async () => {
+			immichClient.getAssetOriginal.resolves({
+				data: new Uint8Array([1, 2, 3]).buffer,
+				contentType: 'image/jpeg'
+			});
+			const preview = { data: new Uint8Array([4, 5, 6]).buffer, contentType: 'image/jpeg' };
+			immichClient.getAssetPreview.resolves(preview);
+			sharpInstance.metadata
+				.mockRejectedValueOnce(new Error('corrupt image data'))
+				.mockResolvedValueOnce({ width: 3000, height: 3000 });
+
+			const result = await service.getAssetOriginal('asset-1');
+
+			expect(immichClient.getAssetPreview.calledWithExactly('asset-1')).toBe(true);
+			expect(result).toEqual({ ok: true, data: preview, code: 200 });
+		});
+
+		it('returns a 502 error when the Immich preview fallback also fails to decode', async () => {
+			immichClient.getAssetOriginal.resolves({
+				data: new Uint8Array([1, 2, 3]).buffer,
+				contentType: 'image/x-sony-arw'
+			});
+			immichClient.getAssetPreview.resolves({
+				data: new Uint8Array([4, 5, 6]).buffer,
+				contentType: 'image/jpeg'
+			});
+			sharpInstance.metadata.mockRejectedValue(new Error('unsupported image format'));
+
+			const result = await service.getAssetOriginal('asset-1');
+
+			expect(result).toEqual({
+				ok: false,
+				error: 'Failed to fetch original from Immich',
+				code: 502
+			});
+		});
 	});
 
 	describe('getDeviceInfo', () => {
